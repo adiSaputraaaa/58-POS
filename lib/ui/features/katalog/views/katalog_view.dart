@@ -31,7 +31,11 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
   @override
   void initState() {
     super.initState();
-    widget.viewModel.loadKatalog();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.viewModel.loadKatalog();
+      }
+    });
   }
 
   @override
@@ -50,6 +54,7 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: AppPageHeader(
       title: const Text('Katalog Produk'),
       showBackButton: widget.showBackButton,
@@ -126,7 +131,7 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
                                 children: [
                                   Text(
                                     produk.nama,
-                                    style: context.theme.typography.body.md
+                                    style: context.theme.typography.body.sm
                                         .copyWith(
                                           fontWeight: FontWeight.w600,
                                           color:
@@ -137,7 +142,7 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
                                   ),
                                   Text(
                                     produk.kodeProduk ?? '-',
-                                    style: context.theme.typography.body.xs
+                                    style: context.theme.typography.body.xs2
                                         .copyWith(
                                           color: context
                                               .theme
@@ -155,7 +160,7 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
                                               .theme
                                               .typography
                                               .body
-                                              .md
+                                              .sm
                                               .copyWith(
                                                 fontWeight: FontWeight.w700,
                                                 color: context

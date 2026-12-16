@@ -43,7 +43,7 @@ class AppActionMenu extends StatelessWidget {
               ),
               title: Text(
                 deleteLabel,
-                style: context.theme.typography.body.sm.copyWith(
+                style: context.theme.typography.body.xs.copyWith(
                   color: context.theme.colors.destructive,
                 ),
               ),

@@ -36,9 +36,11 @@ mixin AutoRefreshRouteMixin<T extends StatefulWidget> on State<T>
 
   @override
   void didPopNext() {
-    if (mounted) {
-      onAutoRefresh();
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        onAutoRefresh();
+      }
+    });
   }
 
   @override

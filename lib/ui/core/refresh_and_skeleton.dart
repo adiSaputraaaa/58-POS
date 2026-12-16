@@ -53,11 +53,15 @@ class AppInfiniteScrollWrapper extends StatelessWidget {
           if (!hasMore || isLoadingMore) {
             return false;
           }
+          if (notification is! ScrollUpdateNotification &&
+              notification is! OverscrollNotification) {
+            return false;
+          }
           if (notification.metrics.axis == Axis.vertical &&
               notification.metrics.maxScrollExtent > 0 &&
               notification.metrics.pixels >=
                   notification.metrics.maxScrollExtent - threshold) {
-            onLoadMore();
+            WidgetsBinding.instance.addPostFrameCallback((_) => onLoadMore());
           }
           return false;
         },
@@ -88,7 +92,7 @@ class AppLoadMoreFooter extends StatelessWidget {
             const FCircularProgress(),
             Text(
               'Memuat data lainnya...',
-              style: context.theme.typography.body.xs.copyWith(
+              style: context.theme.typography.body.xs2.copyWith(
                 color: context.theme.colors.mutedForeground,
               ),
             ),
@@ -103,7 +107,7 @@ class AppLoadMoreFooter extends StatelessWidget {
         child: Center(
           child: Text(
             'Semua data telah ditampilkan',
-            style: context.theme.typography.body.xs.copyWith(
+            style: context.theme.typography.body.xs2.copyWith(
               color: context.theme.colors.mutedForeground,
             ),
           ),
@@ -185,20 +189,20 @@ class AppCardListSkeleton extends StatelessWidget {
               children: [
                 Text(
                   'Nama Produk Contoh',
-                  style: context.theme.typography.body.md.copyWith(
+                  style: context.theme.typography.body.sm.copyWith(
                     fontWeight: FontWeight.w600,
                     color: colors.foreground,
                   ),
                 ),
                 Text(
                   'PRD-00001 · Stok tersedia 100 Pcs',
-                  style: context.theme.typography.body.xs.copyWith(
+                  style: context.theme.typography.body.xs2.copyWith(
                     color: colors.mutedForeground,
                   ),
                 ),
                 Text(
                   'Rp 25.000',
-                  style: context.theme.typography.body.md.copyWith(
+                  style: context.theme.typography.body.sm.copyWith(
                     fontWeight: FontWeight.w700,
                     color: colors.primary,
                   ),

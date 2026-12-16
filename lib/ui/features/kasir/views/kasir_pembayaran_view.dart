@@ -9,6 +9,7 @@ import '../../../core/app_card.dart';
 import '../../../core/app_icon.dart';
 import '../../../core/app_shell.dart';
 import '../../../core/confirm_dialog.dart';
+import '../../../core/product_image.dart';
 import '../../../core/responsive.dart';
 import '../../../core/state_widgets.dart';
 import '../view_models/kasir_view_model.dart';
@@ -23,6 +24,7 @@ class KasirPembayaranView extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: viewModel,
     builder: (context, _) => FScaffold(
+      childPad: false,
       header: AppPageHeader(
         title: Text(
           viewModel.tipeTransaksi == 'sales'
@@ -74,14 +76,16 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
   void initState() {
     super.initState();
     _diskonController = TextEditingController(
-      text: widget.viewModel.totalDiskon > 0
-          ? widget.viewModel.totalDiskon.toStringAsFixed(0)
-          : '',
+      text: AppNumberUtils.thousands(
+        widget.viewModel.totalDiskon,
+        emptyIfZero: true,
+      ),
     );
     _bayarController = TextEditingController(
-      text: widget.viewModel.totalBayar > 0
-          ? widget.viewModel.totalBayar.toStringAsFixed(0)
-          : '',
+      text: AppNumberUtils.thousands(
+        widget.viewModel.totalBayar,
+        emptyIfZero: true,
+      ),
     );
     _catatanController = TextEditingController();
     _syncDefaultPayment();
@@ -123,11 +127,17 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
         _bayarController.text = '';
         _catatanController.text = '';
       } else {
-        final formatted = total.toStringAsFixed(0);
+        final formatted = AppNumberUtils.thousands(total);
         if (_bayarController.text != formatted) {
           _bayarController.text = formatted;
         }
-        widget.viewModel.setPembayaran(total);
+        if (widget.viewModel.pembayaran != total) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && widget.viewModel.totalBayar == total) {
+              widget.viewModel.setPembayaran(total);
+            }
+          });
+        }
       }
     }
   }
@@ -248,7 +258,7 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
                       vm.tipeTransaksi == 'sales'
                           ? 'Pembayaran Sales'
                           : 'Pembayaran Kasir',
-                      style: context.theme.typography.body.md.copyWith(
+                      style: context.theme.typography.body.sm.copyWith(
                         fontWeight: FontWeight.w700,
                         color: context.theme.colors.foreground,
                       ),
@@ -272,21 +282,36 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
                     subtitle: 'Ketuk produk di sebelah kiri untuk mulai transaksi.',
                   )
                 : SingleChildScrollView(
-                    padding: AppResponsive.pagePadding(context),
+                    padding: widget.showPanelHeader
+                        ? const EdgeInsets.fromLTRB(16, 12, 16, 16)
+                        : EdgeInsets.fromLTRB(
+                            AppResponsive.pagePadding(context).left,
+                            12,
+                            AppResponsive.pagePadding(context).right,
+                            AppResponsive.pagePadding(context).bottom,
+                          ),
                     child: AppResponsiveContainer(
                       maxWidth: 680,
                       child: Column(
                         crossAxisAlignment: .stretch,
-                        spacing: 14,
+                        spacing: 12,
                         children: [
-                          for (var i = 0; i < vm.cart.length; i++)
-                            _CartItemCard(
-                              item: vm.cart[i],
-                              onDecrement: () => vm.updateCartQty(i, -1),
-                              onIncrement: () => vm.updateCartQty(i, 1),
-                              onChangeSatuan: (opt) =>
-                                  vm.changeCartSatuan(i, opt),
-                            ),
+                          FTileGroup(
+                            divider: .full,
+                            children: [
+                              for (var i = 0; i < vm.cart.length; i++)
+                                FTile.raw(
+                                  child: _CompactCartItemRow(
+                                    item: vm.cart[i],
+                                    onDecrement: () => vm.updateCartQty(i, -1),
+                                    onIncrement: () => vm.updateCartQty(i, 1),
+                                    onRemove: () => vm.removeFromCart(i),
+                                    onChangeSatuan: (opt) =>
+                                        vm.changeCartSatuan(i, opt),
+                                  ),
+                                ),
+                            ],
+                          ),
 
                           const FDivider(),
 
@@ -403,12 +428,13 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
                                   control: .managed(
                                     controller: _diskonController,
                                     onChange: (val) => vm.setTotalDiskon(
-                                      double.tryParse(val.text) ?? 0,
+                                      AppNumberUtils.parseDouble(val.text),
                                     ),
                                   ),
                                   label: const Text('Potongan (Rp)'),
                                   hint: '0',
                                   keyboardType: TextInputType.number,
+                                  inputFormatters: AppInputFormatters.rupiah(),
                                 ),
                               ),
                               Expanded(
@@ -416,12 +442,13 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
                                   control: .managed(
                                     controller: _bayarController,
                                     onChange: (val) => vm.setPembayaran(
-                                      double.tryParse(val.text) ?? 0,
+                                      AppNumberUtils.parseDouble(val.text),
                                     ),
                                   ),
                                   label: const Text('Nominal Bayar (Rp)'),
                                   hint: '0',
                                   keyboardType: TextInputType.number,
+                                  inputFormatters: AppInputFormatters.rupiah(),
                                 ),
                               ),
                             ],
@@ -482,82 +509,164 @@ class _KasirPembayaranPanelState extends State<KasirPembayaranPanel> {
   );
 }
 
-class _CartItemCard extends StatelessWidget {
-  const _CartItemCard({
+class _CompactCartItemRow extends StatelessWidget {
+  const _CompactCartItemRow({
     required this.item,
     required this.onDecrement,
     required this.onIncrement,
+    required this.onRemove,
     required this.onChangeSatuan,
   });
 
   final CartItem item;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
+  final VoidCallback onRemove;
   final ValueChanged<SatuanOptionModel> onChangeSatuan;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    title: Text(item.produk.nama),
-    subtitle: Text(
-      '${Formatters.rupiah(item.hargaSatuan)} / ${item.satuanNama}',
-    ),
-    child: Column(
-      crossAxisAlignment: .stretch,
-      spacing: 10,
-      children: [
-        if (item.produk.satuanOptions.length > 1)
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+  Widget build(BuildContext context) {
+    final colors = context.theme.colors;
+    final typo = context.theme.typography.body;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        spacing: 6,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: 8,
             children: [
-              for (final opt in item.produk.satuanOptions)
-                FButton(
-                  size: .sm,
-                  mainAxisSize: .min,
-                  variant: opt.kode == item.satuanKode ? .primary : .outline,
-                  onPress: () => onChangeSatuan(opt),
-                  child: Text(opt.nama),
+              AppProductImage(
+                gambarUrl: item.produk.gambarUrl,
+                gambar: item.produk.gambar,
+                size: 36,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  spacing: 1,
+                  children: [
+                    Text(
+                      item.produk.nama,
+                      style: typo.xs.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.foreground,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '@ ${Formatters.rupiah(item.hargaSatuan)} / ${item.satuanNama}',
+                      style: typo.xs2.copyWith(color: colors.mutedForeground),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-        Row(
-          mainAxisAlignment: .spaceBetween,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                FButton.icon(
-                  variant: .outline,
-                  size: .sm,
-                  onPress: onDecrement,
-                  child: const AppIcon(HugeIcons.strokeRoundedRemove01),
+              ),
+              Text(
+                Formatters.rupiah(item.subtotal),
+                style: typo.xs.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.primary,
                 ),
-                Text(
-                  '${item.qty}',
-                  style: context.theme.typography.body.md.copyWith(
-                    fontWeight: FontWeight.w600,
+              ),
+              FTappable(
+                onPress: onRemove,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: AppIcon(
+                    HugeIcons.strokeRoundedDelete01,
+                    size: 16,
+                    color: colors.destructive,
                   ),
                 ),
-                FButton.icon(
-                  variant: .outline,
-                  size: .sm,
-                  onPress: onIncrement,
-                  child: const AppIcon(HugeIcons.strokeRoundedAdd01),
-                ),
-              ],
-            ),
-            Text(
-              Formatters.rupiah(item.subtotal),
-              style: context.theme.typography.body.md.copyWith(
-                fontWeight: FontWeight.w700,
-                color: context.theme.colors.primary,
               ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+            ],
+          ),
+          Row(
+            mainAxisAlignment: .spaceBetween,
+            spacing: 8,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.card,
+                  borderRadius: context.theme.style.borderRadius.sm,
+                  border: Border.all(color: colors.border),
+                ),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    FTappable(
+                      onPress: onDecrement,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: AppIcon(
+                          HugeIcons.strokeRoundedRemove01,
+                          size: 14,
+                          color: colors.foreground,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '${item.qty}',
+                        style: typo.xs.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.foreground,
+                        ),
+                      ),
+                    ),
+                    FTappable(
+                      onPress: onIncrement,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: AppIcon(
+                          HugeIcons.strokeRoundedAdd01,
+                          size: 14,
+                          color: colors.foreground,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (item.produk.satuanOptions.length > 1)
+                Flexible(
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      for (final opt in item.produk.satuanOptions)
+                        FTappable(
+                          onPress: () => onChangeSatuan(opt),
+                          child: FBadge(
+                            variant: opt.kode == item.satuanKode
+                                ? .primary
+                                : .outline,
+                            child: Text(opt.nama),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              else
+                FBadge(variant: .outline, child: Text(item.satuanNama)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SummaryRow extends StatelessWidget {
@@ -579,8 +688,8 @@ class _SummaryRow extends StatelessWidget {
         label,
         style:
             (bold
-                    ? context.theme.typography.body.md
-                    : context.theme.typography.body.sm)
+                    ? context.theme.typography.body.sm
+                    : context.theme.typography.body.xs)
                 .copyWith(
                   fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
                   color: bold
@@ -592,8 +701,8 @@ class _SummaryRow extends StatelessWidget {
         value,
         style:
             (bold
-                    ? context.theme.typography.body.md
-                    : context.theme.typography.body.sm)
+                    ? context.theme.typography.body.sm
+                    : context.theme.typography.body.xs)
                 .copyWith(
                   fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                   color: context.theme.colors.foreground,

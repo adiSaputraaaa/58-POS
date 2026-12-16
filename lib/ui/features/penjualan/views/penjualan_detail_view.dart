@@ -77,6 +77,7 @@ class _PenjualanDetailViewState extends State<PenjualanDetailView> {
         rbac.isOwner || rbac.hasPermission(AppPermission.deletePenjualan);
 
     return FScaffold(
+      childPad: false,
       header: FHeader.nested(
         title: Text(item.nomorTransaksi),
         prefixes: [FHeaderAction.back(onPress: () => context.pop())],
@@ -129,14 +130,14 @@ class _PenjualanDetailViewState extends State<PenjualanDetailView> {
                     if (item.cabang != null || item.gudang != null)
                       Text(
                         'Lokasi: ${item.gudang?.nama ?? item.cabang?.nama ?? '-'}',
-                        style: context.theme.typography.body.xs.copyWith(
+                        style: context.theme.typography.body.xs2.copyWith(
                           color: context.theme.colors.mutedForeground,
                         ),
                       ),
                     if (item.nopolMobil != null && item.nopolMobil!.isNotEmpty)
                       Text(
                         'Kendaraan: ${item.nopolMobil}${item.namaDriver != null ? ' (${item.namaDriver})' : ''}',
-                        style: context.theme.typography.body.xs.copyWith(
+                        style: context.theme.typography.body.xs2.copyWith(
                           color: context.theme.colors.mutedForeground,
                         ),
                       ),
@@ -182,13 +183,13 @@ class _PenjualanDetailViewState extends State<PenjualanDetailView> {
                       children: [
                         Text(
                           'Pembayaran',
-                          style: context.theme.typography.body.md.copyWith(
+                          style: context.theme.typography.body.sm.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           Formatters.rupiah(item.pembayaran),
-                          style: context.theme.typography.body.md.copyWith(
+                          style: context.theme.typography.body.sm.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),

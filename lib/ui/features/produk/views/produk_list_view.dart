@@ -40,7 +40,11 @@ class _ProdukListViewState extends State<ProdukListView>
   @override
   void initState() {
     super.initState();
-    widget.viewModel.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.viewModel.load();
+      }
+    });
   }
 
   @override
@@ -66,6 +70,7 @@ class _ProdukListViewState extends State<ProdukListView>
     final canManage = widget.authViewModel.rbac.canManageProduk;
 
     return FScaffold(
+      childPad: false,
       header: AppPageHeader(
         title: const Text('Produk'),
         suffixes: [
@@ -154,7 +159,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                   children: [
                                     Text(
                                       p.nama,
-                                      style: context.theme.typography.body.md
+                                      style: context.theme.typography.body.sm
                                           .copyWith(
                                             fontWeight: FontWeight.w700,
                                             color:
@@ -165,7 +170,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                     ),
                                     Text(
                                       p.kodeProduk ?? '-',
-                                      style: context.theme.typography.body.xs
+                                      style: context.theme.typography.body.xs2
                                           .copyWith(
                                             color: context
                                                 .theme
@@ -185,7 +190,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                               .theme
                                               .typography
                                               .body
-                                              .xs
+                                              .xs2
                                               .copyWith(
                                                 color: context
                                                     .theme
@@ -226,7 +231,7 @@ class _ProdukListViewState extends State<ProdukListView>
                             children: [
                               Text(
                                 'Total Stok',
-                                style: context.theme.typography.body.xs
+                                style: context.theme.typography.body.xs2
                                     .copyWith(
                                       color:
                                           context.theme.colors.mutedForeground,
@@ -238,7 +243,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                   children: [
                                     Text(
                                       stokUtama,
-                                      style: context.theme.typography.body.sm
+                                      style: context.theme.typography.body.xs
                                           .copyWith(
                                             fontWeight: FontWeight.w600,
                                             color:
@@ -250,7 +255,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                     if (showStokSub)
                                       Text(
                                         '($totalStokKecil)',
-                                        style: context.theme.typography.body.xs
+                                        style: context.theme.typography.body.xs2
                                             .copyWith(
                                               color: context
                                                   .theme
@@ -271,7 +276,7 @@ class _ProdukListViewState extends State<ProdukListView>
                             children: [
                               Text(
                                 'Harga Jual',
-                                style: context.theme.typography.body.xs
+                                style: context.theme.typography.body.xs2
                                     .copyWith(
                                       color:
                                           context.theme.colors.mutedForeground,
@@ -290,7 +295,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                               .theme
                                               .typography
                                               .body
-                                              .sm
+                                              .xs
                                               .copyWith(
                                                 fontWeight: FontWeight.w700,
                                                 color: context
@@ -303,7 +308,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                       ),
                                       Text(
                                         'Beli: ${Formatters.rupiah(opt.hargaBeli)}',
-                                        style: context.theme.typography.body.xs
+                                        style: context.theme.typography.body.xs2
                                             .copyWith(
                                               color: context
                                                   .theme
@@ -322,7 +327,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                     Expanded(
                                       child: Text(
                                         '${Formatters.rupiah(p.hargaJual)} / $satuanKecil',
-                                        style: context.theme.typography.body.sm
+                                        style: context.theme.typography.body.xs
                                             .copyWith(
                                               fontWeight: FontWeight.w700,
                                               color:
@@ -333,7 +338,7 @@ class _ProdukListViewState extends State<ProdukListView>
                                     ),
                                     Text(
                                       'Beli: ${Formatters.rupiah(p.hargaBeli)}',
-                                      style: context.theme.typography.body.xs
+                                      style: context.theme.typography.body.xs2
                                           .copyWith(
                                             color: context
                                                 .theme

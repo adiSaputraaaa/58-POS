@@ -1,49 +1,36 @@
-import 'package:intl/intl.dart';
+import 'date_utils.dart';
+import 'number_utils.dart';
 
+export 'date_utils.dart';
+export 'input_formatters.dart';
+export 'number_utils.dart';
+
+/// Backward-compatible facade delegating to [AppDateUtils] and [AppNumberUtils].
 class Formatters {
   const Formatters._();
 
-  static final NumberFormat _currency = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
+  static String rupiah(num? value) => AppNumberUtils.rupiah(value);
 
-  static final DateFormat _dateTime = DateFormat('dd MMM yyyy, HH:mm');
-  static final DateFormat _dateOnly = DateFormat('dd MMM yyyy');
-  static final DateFormat _isoDate = DateFormat('yyyy-MM-dd');
+  static String thousands(num? value, {bool emptyIfZero = false}) =>
+      AppNumberUtils.thousands(value, emptyIfZero: emptyIfZero);
 
-  static String rupiah(num? value) => _currency.format(value ?? 0);
+  static String dateTime(Object? value) => AppDateUtils.formatDateTime(value);
 
-  static String dateTime(String? iso) {
-    if (iso == null || iso.isEmpty) {
-      return '-';
-    }
-    final parsed = DateTime.tryParse(iso);
-    if (parsed == null) {
-      return iso;
-    }
-    return _dateTime.format(parsed.toLocal());
-  }
+  static String dateOnly(Object? value) => AppDateUtils.formatDate(value);
 
-  static String dateOnly(String? iso) {
-    if (iso == null || iso.isEmpty) {
-      return '-';
-    }
-    final parsed = DateTime.tryParse(iso);
-    if (parsed == null) {
-      return iso;
-    }
-    return _dateOnly.format(parsed.toLocal());
-  }
+  static String fullDate(Object? value) => AppDateUtils.formatFullDate(value);
 
-  static String isoDate(DateTime date) => _isoDate.format(date);
+  static String timeOnly(Object? value) => AppDateUtils.formatTime(value);
 
-  static String number(num? value) {
-    final v = value ?? 0;
-    if (v == v.roundToDouble()) {
-      return v.toInt().toString();
-    }
-    return v.toStringAsFixed(2);
-  }
+  static String relativeDate(Object? value) => AppDateUtils.relative(value);
+
+  static String isoDate(DateTime date) => AppDateUtils.toApiDate(date);
+
+  static String number(num? value) => AppNumberUtils.number(value);
+
+  static double parseDouble(String? input, {double fallback = 0}) =>
+      AppNumberUtils.parseDouble(input, fallback: fallback);
+
+  static int parseInt(String? input, {int fallback = 0}) =>
+      AppNumberUtils.parseInt(input, fallback: fallback);
 }

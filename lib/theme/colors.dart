@@ -21,7 +21,12 @@ final FColors lightColors = FColors(
   errorForeground: Color(0xFFFAFAFA),
   card: Color(0xFFFFFFFF),
   border: Color(0xFFE3E7E8),
-  extensions: const [AppColors()],
+  extensions: const [
+    AppColors(
+      success: Color(0xFF16A34A),
+      successForeground: Color(0xFFFFFFFF),
+    ),
+  ],
 );
 
 final FColors darkColors = FColors(
@@ -42,7 +47,12 @@ final FColors darkColors = FColors(
   errorForeground: Color(0xFFFAFAFA),
   card: Color(0xFF161B1D),
   border: Color(0x1AFFFFFF),
-  extensions: const [AppColors()],
+  extensions: const [
+    AppColors(
+      success: Color(0xFF22C55E),
+      successForeground: Color(0xFF052E16),
+    ),
+  ],
 );
 
 /// Provides convenient access to theme extensions on [FColors].
@@ -64,27 +74,41 @@ extension FColorsExtensions on FColors {
 /// Add your fields below, then implement [copyWith], [lerp], [==], and [hashCode].
 /// See https://api.flutter.dev/flutter/material/ThemeExtension-class.html.
 class AppColors extends ThemeExtension<AppColors> {
-  // TODO: add your color fields here:
-  // final Color accent;
+  final Color success;
+  final Color successForeground;
 
-  const AppColors();
+  const AppColors({
+    required this.success,
+    required this.successForeground,
+  });
 
   @override
-  AppColors copyWith() => const AppColors();
+  AppColors copyWith({Color? success, Color? successForeground}) => AppColors(
+    success: success ?? this.success,
+    successForeground: successForeground ?? this.successForeground,
+  );
 
   @override
   AppColors lerp(covariant AppColors? other, double t) {
     if (other == null) {
       return this;
     }
-    return const AppColors();
+    return AppColors(
+      success: Color.lerp(success, other.success, t) ?? success,
+      successForeground:
+          Color.lerp(successForeground, other.successForeground, t) ??
+          successForeground,
+    );
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AppColors && runtimeType == other.runtimeType;
+      other is AppColors &&
+          runtimeType == other.runtimeType &&
+          success == other.success &&
+          successForeground == other.successForeground;
 
   @override
-  int get hashCode => runtimeType.hashCode;
+  int get hashCode => Object.hash(success, successForeground);
 }

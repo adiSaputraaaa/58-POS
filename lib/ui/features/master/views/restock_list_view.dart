@@ -91,6 +91,7 @@ class _RestockListViewState extends State<RestockListView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: const AppPageHeader(title: Text('Riwayat Restock')),
     child: _loading
         ? const AppCardListSkeleton()
@@ -123,7 +124,7 @@ class _RestockListViewState extends State<RestockListView>
                     children: [
                       Text(
                         Formatters.rupiah(r.totalHarga),
-                        style: context.theme.typography.body.md.copyWith(
+                        style: context.theme.typography.body.sm.copyWith(
                           fontWeight: FontWeight.w700,
                           color: context.theme.colors.primary,
                         ),

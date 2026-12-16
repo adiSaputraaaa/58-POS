@@ -46,7 +46,11 @@ class _PenjualanFilterViewState extends State<PenjualanFilterView> {
     _salesUserId = vm.salesUserId;
     _startDate = vm.startDate;
     _endDate = vm.endDate;
-    vm.loadFilterOptions();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        vm.loadFilterOptions();
+      }
+    });
   }
 
   @override
@@ -61,6 +65,7 @@ class _PenjualanFilterViewState extends State<PenjualanFilterView> {
     return ListenableBuilder(
       listenable: vm,
       builder: (context, _) => FScaffold(
+        childPad: false,
         header: FHeader.nested(
           title: const Text('Filter Penjualan'),
           prefixes: [FHeaderAction.back(onPress: () => context.pop())],

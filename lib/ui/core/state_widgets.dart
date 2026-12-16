@@ -37,7 +37,7 @@ class AppLoadingState extends StatelessWidget {
         const FCircularProgress(),
         Text(
           message,
-          style: context.theme.typography.body.sm.copyWith(
+          style: context.theme.typography.body.xs.copyWith(
             color: context.theme.colors.mutedForeground,
           ),
         ),
@@ -75,7 +75,7 @@ class AppEmptyState extends StatelessWidget {
           ),
           Text(
             title,
-            style: context.theme.typography.body.md.copyWith(
+            style: context.theme.typography.body.sm.copyWith(
               fontWeight: FontWeight.w600,
               color: context.theme.colors.foreground,
             ),
@@ -84,7 +84,7 @@ class AppEmptyState extends StatelessWidget {
           if (subtitle != null)
             Text(
               subtitle!,
-              style: context.theme.typography.body.sm.copyWith(
+              style: context.theme.typography.body.xs.copyWith(
                 color: context.theme.colors.mutedForeground,
               ),
               textAlign: TextAlign.center,

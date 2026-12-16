@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
@@ -327,6 +328,109 @@ class _AppShellState extends State<AppShell> {
     ];
   }
 
+  /// Builds a sidebar header whose top padding, inner height, and bottom divider
+  /// align pixel-for-pixel with [FHeader.nested] (`AppPageHeader`) across
+  /// expanded, collapsed, and portrait sheet modes.
+  Widget _buildSidebarHeader(
+    BuildContext context, {
+    required bool collapsed,
+    String? locationSubtitle,
+  }) {
+    final headerPadding = context.theme.style.pagePadding.resolve(
+      Directionality.of(context),
+    );
+    final isTouch = switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => true,
+      TargetPlatform.linux ||
+      TargetPlatform.macOS ||
+      TargetPlatform.windows => false,
+    };
+    final innerHeight = isTouch ? 46.0 : 40.0;
+
+    return SafeArea(
+      bottom: false,
+      left: false,
+      right: false,
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              collapsed ? 10 : headerPadding.left + 4,
+              headerPadding.top,
+              collapsed ? 10 : headerPadding.right + 4,
+              10,
+            ),
+            child: SizedBox(
+              height: innerHeight,
+              child: collapsed
+                  ? Center(
+                      child: FTooltip(
+                        tipBuilder: (_, _) => const Text('Perluas Menu'),
+                        child: FTappable(
+                          onPress: _toggleCollapse,
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            height: 30,
+                            width: 30,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      spacing: 10,
+                      children: [
+                        Image.asset(
+                          'assets/images/logo.png',
+                          height: 30,
+                          width: 30,
+                          fit: BoxFit.contain,
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: .center,
+                            crossAxisAlignment: .start,
+                            spacing: 1,
+                            children: [
+                              Text(
+                                '58 POS',
+                                style: context.theme.typography.body.sm
+                                    .copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: context.theme.colors.foreground,
+                                    ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (locationSubtitle != null &&
+                                  locationSubtitle.isNotEmpty)
+                                Text(
+                                  locationSubtitle,
+                                  style: context.theme.typography.body.xs2
+                                      .copyWith(
+                                        color: context
+                                            .theme
+                                            .colors
+                                            .mutedForeground,
+                                      ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const FDivider(style: .delta(padding: .value(.zero))),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCollapsedSidebar(BuildContext rootContext) => ListenableBuilder(
     listenable: widget.authViewModel,
     builder: (context, _) {
@@ -336,30 +440,9 @@ class _AppShellState extends State<AppShell> {
       return FSidebar.raw(
         style: const .delta(
           constraints: BoxConstraints(minWidth: 72, maxWidth: 72),
+          headerPadding: .value(.zero),
         ),
-        header: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Column(
-            mainAxisSize: .min,
-            spacing: 10,
-            children: [
-              const SizedBox(height: 8),
-              FTooltip(
-                tipBuilder: (_, _) => const Text('Perluas Menu'),
-                child: FTappable(
-                  onPress: _toggleCollapse,
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    height: 32,
-                    width: 32,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              const FDivider(style: .delta(padding: .value(.zero))),
-            ],
-          ),
-        ),
+        header: _buildSidebarHeader(context, collapsed: true),
         footer: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Column(
@@ -428,59 +511,19 @@ class _AppShellState extends State<AppShell> {
     builder: (context, _) {
       final user = widget.authViewModel.user;
       final groups = _buildNavGroups(widget.authViewModel.rbac);
+      final locationSubtitle = user?.cabang?.nama ?? user?.gudang?.nama;
 
       return FSidebar(
         style: isSheet
             ? const .delta(
                 constraints: BoxConstraints(minWidth: 280, maxWidth: 300),
+                headerPadding: .value(.zero),
               )
-            : const .context(),
-        header: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: .start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 4, 14),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    Image.asset(
-                      'assets/images/logo.png',
-                      height: 32,
-                      width: 32,
-                      fit: BoxFit.contain,
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            '58 POS',
-                            style: context.theme.typography.body.md.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: context.theme.colors.foreground,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (user?.cabang != null || user?.gudang != null)
-                            Text(
-                              user?.cabang?.nama ?? user?.gudang?.nama ?? '',
-                              style: context.theme.typography.body.xs.copyWith(
-                                color: context.theme.colors.mutedForeground,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const FDivider(style: .delta(padding: .value(.zero))),
-            ],
-          ),
+            : const .delta(headerPadding: .value(.zero)),
+        header: _buildSidebarHeader(
+          context,
+          collapsed: false,
+          locationSubtitle: locationSubtitle,
         ),
         footer: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -518,7 +561,7 @@ class _AppShellState extends State<AppShell> {
                             children: [
                               Text(
                                 user?.name ?? 'Pengguna',
-                                style: context.theme.typography.body.sm
+                                style: context.theme.typography.body.xs
                                     .copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: context.theme.colors.foreground,
@@ -527,7 +570,7 @@ class _AppShellState extends State<AppShell> {
                               ),
                               Text(
                                 user?.email ?? '-',
-                                style: context.theme.typography.body.xs
+                                style: context.theme.typography.body.xs2
                                     .copyWith(
                                       color:
                                           context.theme.colors.mutedForeground,
@@ -580,6 +623,7 @@ class _AppShellState extends State<AppShell> {
       toggleCollapse: _toggleCollapse,
       child: FScaffold(
         childPad: false,
+        resizeToAvoidBottomInset: false,
         sidebar: hasPersistent
             ? (_isCollapsed
                   ? _buildCollapsedSidebar(context)

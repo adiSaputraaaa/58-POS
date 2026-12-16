@@ -100,6 +100,7 @@ class _PelangganListViewState extends State<PelangganListView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: AppPageHeader(
       title: const Text('Kelola Pelanggan'),
       suffixes: [
@@ -142,14 +143,14 @@ class _PelangganListViewState extends State<PelangganListView>
                           children: [
                             Text(
                               p.nama,
-                              style: context.theme.typography.body.md.copyWith(
+                              style: context.theme.typography.body.sm.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: context.theme.colors.foreground,
                               ),
                             ),
                             Text(
                               '${p.nomorHp ?? '-'} · ${p.alamat ?? '-'}',
-                              style: context.theme.typography.body.xs.copyWith(
+                              style: context.theme.typography.body.xs2.copyWith(
                                 color: context.theme.colors.mutedForeground,
                               ),
                             ),

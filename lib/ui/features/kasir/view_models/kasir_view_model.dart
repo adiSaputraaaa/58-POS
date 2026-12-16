@@ -269,7 +269,11 @@ class KasirViewModel extends ChangeNotifier {
   }
 
   void setPembayaran(double amount) {
-    _pembayaran = amount < 0 ? 0 : amount;
+    final next = amount < 0 ? 0.0 : amount;
+    if (_pembayaran == next) {
+      return;
+    }
+    _pembayaran = next;
     notifyListeners();
   }
 
@@ -304,6 +308,14 @@ class KasirViewModel extends ChangeNotifier {
         ),
       );
     }
+    notifyListeners();
+  }
+
+  void removeFromCart(int index) {
+    if (index < 0 || index >= _cart.length) {
+      return;
+    }
+    _cart.removeAt(index);
     notifyListeners();
   }
 

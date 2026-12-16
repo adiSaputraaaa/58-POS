@@ -90,6 +90,7 @@ class _SupplierFormViewState extends State<SupplierFormView> {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: FHeader.nested(
       title: Text(
         widget.existing == null ? 'Tambah Supplier' : 'Edit Supplier',

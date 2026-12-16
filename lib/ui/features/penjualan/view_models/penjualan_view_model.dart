@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/utils/utils.dart';
 import '../../../../data/models/master_models.dart';
 import '../../../../data/models/pelanggan_model.dart';
 import '../../../../data/models/penjualan_model.dart';
@@ -12,7 +12,6 @@ class PenjualanViewModel extends ChangeNotifier {
   PenjualanViewModel({required this._apiService});
 
   final PenjualanApiService _apiService;
-  static final DateFormat _apiDateFormat = DateFormat('yyyy-MM-dd');
 
   List<PenjualanModel> _items = const [];
   List<PenjualanModel> get items => _items;
@@ -146,10 +145,8 @@ class PenjualanViewModel extends ChangeNotifier {
         gudangId: _gudangId,
         kendaraanId: _kendaraanId,
         userId: _salesUserId,
-        startDate: _startDate != null
-            ? _apiDateFormat.format(_startDate!)
-            : null,
-        endDate: _endDate != null ? _apiDateFormat.format(_endDate!) : null,
+        startDate: AppDateUtils.toApiDateNullable(_startDate),
+        endDate: AppDateUtils.toApiDateNullable(_endDate),
       );
       _items = res.items;
       _currentPage = res.currentPage;
@@ -183,10 +180,8 @@ class PenjualanViewModel extends ChangeNotifier {
         gudangId: _gudangId,
         kendaraanId: _kendaraanId,
         userId: _salesUserId,
-        startDate: _startDate != null
-            ? _apiDateFormat.format(_startDate!)
-            : null,
-        endDate: _endDate != null ? _apiDateFormat.format(_endDate!) : null,
+        startDate: AppDateUtils.toApiDateNullable(_startDate),
+        endDate: AppDateUtils.toApiDateNullable(_endDate),
       );
       _items = [..._items, ...res.items];
       _currentPage = res.currentPage;

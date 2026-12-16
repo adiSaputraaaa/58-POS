@@ -5,7 +5,7 @@ class ApiConfig {
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  static const String devBaseUrl = 'http://192.168.101.5:8000/api';
+  static const String devBaseUrl = 'http://192.168.101.6:8000/api';
   static const String prodBaseUrl = 'https://sembako.58grup.com/api';
 
   /// Automatically resolves backend URL:

@@ -41,10 +41,18 @@ class _PenjualanListViewState extends State<PenjualanListView>
   @override
   void initState() {
     super.initState();
-    final rbac = widget.authViewModel.rbac;
-    final defaultTipe = (!rbac.isOwner && rbac.isSales) ? 'sales' : null;
-    widget.viewModel.loadFilterOptions();
-    widget.viewModel.load(tipe: defaultTipe, updateTipe: defaultTipe != null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final rbac = widget.authViewModel.rbac;
+      final defaultTipe = (!rbac.isOwner && rbac.isSales) ? 'sales' : null;
+      widget.viewModel.loadFilterOptions();
+      widget.viewModel.load(
+        tipe: defaultTipe,
+        updateTipe: defaultTipe != null,
+      );
+    });
   }
 
   @override
@@ -167,7 +175,7 @@ class _PenjualanListViewState extends State<PenjualanListView>
                 ),
                 title: Text(
                   'Hapus',
-                  style: context.theme.typography.body.sm.copyWith(
+                  style: context.theme.typography.body.xs.copyWith(
                     color: context.theme.colors.destructive,
                   ),
                 ),
@@ -214,6 +222,7 @@ class _PenjualanListViewState extends State<PenjualanListView>
         final activeCount = vm.activeFilterCount;
 
         return FScaffold(
+          childPad: false,
           header: AppPageHeader(
             title: const Text('Riwayat Penjualan'),
             suffixes: [
@@ -224,10 +233,9 @@ class _PenjualanListViewState extends State<PenjualanListView>
             ],
           ),
           child: Column(
-            spacing: 10,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: AppResponsiveContainer(
                   maxWidth: 1120,
                   child: Column(
@@ -239,76 +247,63 @@ class _PenjualanListViewState extends State<PenjualanListView>
                         hint: 'Cari no. transaksi, surat jalan, pelanggan...',
                         onSubmit: (v) => vm.load(search: v),
                       ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (canSwitchTipe) ...[
-                            FButton(
-                              size: .sm,
-                              mainAxisSize: .min,
-                              variant: vm.tipeFilter == null
-                                  ? .primary
-                                  : .outline,
-                              onPress: () => vm.load(
-                                search: _searchController.text,
-                                tipe: null,
-                                updateTipe: true,
+                      if (canSwitchTipe || activeCount > 0)
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (canSwitchTipe) ...[
+                              FButton(
+                                size: .sm,
+                                mainAxisSize: .min,
+                                variant: vm.tipeFilter == null
+                                    ? .primary
+                                    : .outline,
+                                onPress: () => vm.load(
+                                  search: _searchController.text,
+                                  tipe: null,
+                                  updateTipe: true,
+                                ),
+                                child: const Text('Semua'),
                               ),
-                              child: const Text('Semua'),
-                            ),
-                            FButton(
-                              size: .sm,
-                              mainAxisSize: .min,
-                              variant: vm.tipeFilter == 'kasir'
-                                  ? .primary
-                                  : .outline,
-                              onPress: () => vm.load(
-                                search: _searchController.text,
-                                tipe: 'kasir',
-                                updateTipe: true,
+                              FButton(
+                                size: .sm,
+                                mainAxisSize: .min,
+                                variant: vm.tipeFilter == 'kasir'
+                                    ? .primary
+                                    : .outline,
+                                onPress: () => vm.load(
+                                  search: _searchController.text,
+                                  tipe: 'kasir',
+                                  updateTipe: true,
+                                ),
+                                child: const Text('Kasir'),
                               ),
-                              child: const Text('Kasir'),
-                            ),
-                            FButton(
-                              size: .sm,
-                              mainAxisSize: .min,
-                              variant: vm.tipeFilter == 'sales'
-                                  ? .primary
-                                  : .outline,
-                              onPress: () => vm.load(
-                                search: _searchController.text,
-                                tipe: 'sales',
-                                updateTipe: true,
+                              FButton(
+                                size: .sm,
+                                mainAxisSize: .min,
+                                variant: vm.tipeFilter == 'sales'
+                                    ? .primary
+                                    : .outline,
+                                onPress: () => vm.load(
+                                  search: _searchController.text,
+                                  tipe: 'sales',
+                                  updateTipe: true,
+                                ),
+                                child: const Text('Sales'),
                               ),
-                              child: const Text('Sales'),
-                            ),
+                            ],
+                            if (activeCount > 0)
+                              FButton(
+                                size: .sm,
+                                mainAxisSize: .min,
+                                variant: .ghost,
+                                onPress: vm.resetFilters,
+                                child: Text('Reset Filter ($activeCount)'),
+                              ),
                           ],
-                          FButton(
-                            size: .sm,
-                            mainAxisSize: .min,
-                            variant: activeCount > 0 ? .secondary : .outline,
-                            prefix: const AppIcon(
-                              HugeIcons.strokeRoundedFilterHorizontal,
-                            ),
-                            onPress: _openFilterScreen,
-                            child: Text(
-                              activeCount > 0
-                                  ? 'Filter ($activeCount)'
-                                  : 'Filter',
-                            ),
-                          ),
-                          if (activeCount > 0)
-                            FButton(
-                              size: .sm,
-                              mainAxisSize: .min,
-                              variant: .ghost,
-                              onPress: vm.resetFilters,
-                              child: const Text('Reset'),
-                            ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 ),
@@ -343,107 +338,140 @@ class _PenjualanListViewState extends State<PenjualanListView>
                           hasMore: vm.hasMore,
                           isLoadingMore: vm.isLoadingMore,
                           onLoadMore: vm.loadMore,
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: AppResponsive.pagePadding(context),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                             child: AppResponsiveContainer(
                               maxWidth: 1120,
-                              child: Column(
-                                crossAxisAlignment: .stretch,
-                                children: [
-                                  FCard(
-                                    child: FItemGroup(
-                                      divider: .full,
+                              child: FTileGroup.builder(
+                                divider: .full,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                count:
+                                    vm.items.length +
+                                    (vm.isLoadingMore || !vm.hasMore ? 1 : 0),
+                                tileBuilder: (context, index) {
+                                  if (index == vm.items.length) {
+                                    return FTile.raw(
+                                      child: AppLoadMoreFooter(
+                                        isLoadingMore: vm.isLoadingMore,
+                                        hasMore: vm.hasMore,
+                                      ),
+                                    );
+                                  }
+                                  final item = vm.items[index];
+                                  return FTile(
+                                    onPress: () => _showDetail(item),
+                                    prefix: AppIcon(
+                                      item.tipe == 'sales'
+                                          ? HugeIcons.strokeRoundedTruck
+                                          : HugeIcons
+                                                .strokeRoundedShoppingCart01,
+                                    ),
+                                    title: Text(
+                                      item.nomorTransaksi,
+                                      softWrap: true,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.visible,
+                                      style: context.theme.typography.body.sm
+                                          .copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color:
+                                                context.theme.colors.foreground,
+                                          ),
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment: .start,
+                                      spacing: 6,
                                       children: [
-                                        for (final item in vm.items)
-                                          FItem(
-                                            onPress: () => _showDetail(item),
-                                            prefix: AppIcon(
-                                              item.tipe == 'sales'
-                                                  ? HugeIcons.strokeRoundedTruck
-                                                  : HugeIcons
-                                                        .strokeRoundedShoppingCart01,
-                                            ),
-                                            title: Text(item.nomorTransaksi),
-                                            subtitle: Column(
-                                              crossAxisAlignment: .start,
-                                              spacing: 4,
-                                              children: [
-                                                Text(
-                                                  '${item.pelanggan?.nama ?? 'Umum'} · ${Formatters.dateTime(item.tanggal)}',
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                                Wrap(
-                                                  spacing: 6,
-                                                  runSpacing: 4,
-                                                  children: [
-                                                    FBadge(
-                                                      variant: .secondary,
-                                                      child: Text(
-                                                        _formatTipe(item.tipe),
-                                                      ),
-                                                    ),
-                                                    FBadge(
-                                                      variant:
-                                                          item.statusPembayaran ==
-                                                              'lunas'
-                                                          ? .primary
-                                                          : .destructive,
-                                                      child: Text(
-                                                        _formatStatusBayar(
-                                                          item.statusPembayaran,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    if (item.tipe == 'sales')
-                                                      FBadge(
-                                                        variant:
-                                                            item.statusVerifikasi ==
-                                                                'menunggu'
-                                                            ? .destructive
-                                                            : .outline,
-                                                        child: Text(
-                                                          _formatVerifikasi(
-                                                            item.statusVerifikasi,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    FBadge(
-                                                      variant: .outline,
-                                                      child: Text(
-                                                        _formatMetode(
-                                                          item.metodePembayaran,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    if (item.cabang != null)
-                                                      FBadge(
-                                                        variant: .outline,
-                                                        child: Text(
-                                                          item.cabang!.nama,
-                                                        ),
-                                                      ),
-                                                    if (item.gudang != null)
-                                                      FBadge(
-                                                        variant: .outline,
-                                                        child: Text(
-                                                          item.gudang!.nama,
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            details: Text(
-                                              Formatters.rupiah(
-                                                item.totalHarga,
+                                        Text(
+                                          '${item.pelanggan?.nama ?? 'Umum'} · ${Formatters.dateTime(item.tanggal)}',
+                                          softWrap: true,
+                                          style: context
+                                              .theme
+                                              .typography
+                                              .body
+                                              .xs2
+                                              .copyWith(
+                                                color: context
+                                                    .theme
+                                                    .colors
+                                                    .mutedForeground,
                                               ),
+                                        ),
+                                        if (item.cabang != null ||
+                                            item.gudang != null)
+                                          Text(
+                                            [
+                                              if (item.cabang != null)
+                                                'Cabang: ${item.cabang!.nama}',
+                                              if (item.gudang != null)
+                                                'Gudang: ${item.gudang!.nama}',
+                                            ].join(' · '),
+                                            softWrap: true,
+                                            style: context
+                                                .theme
+                                                .typography
+                                                .body
+                                                .xs2
+                                                .copyWith(
+                                                  color: context
+                                                      .theme
+                                                      .colors
+                                                      .mutedForeground,
+                                                ),
+                                          ),
+                                        if (item.details.isNotEmpty)
+                                          Column(
+                                            crossAxisAlignment: .start,
+                                            spacing: 2,
+                                            children: [
+                                              for (final d in item.details.take(
+                                                3,
+                                              ))
+                                                Text(
+                                                  '• ${d.produk?.nama ?? 'Produk'} × ${d.qtySatuan} ${d.namaSatuan ?? d.satuan}${d.diskon > 0 ? ' (Diskon ${Formatters.rupiah(d.diskon)})' : ''} = ${Formatters.rupiah(d.subtotal)}',
+                                                  softWrap: true,
+                                                  style: context
+                                                      .theme
+                                                      .typography
+                                                      .body
+                                                      .xs2
+                                                      .copyWith(
+                                                        color: context
+                                                            .theme
+                                                            .colors
+                                                            .foreground,
+                                                      ),
+                                                ),
+                                              if (item.details.length > 3)
+                                                Text(
+                                                  '+${item.details.length - 3} item lainnya',
+                                                  style: context
+                                                      .theme
+                                                      .typography
+                                                      .body
+                                                      .xs2
+                                                      .copyWith(
+                                                        color: context
+                                                            .theme
+                                                            .colors
+                                                            .mutedForeground,
+                                                      ),
+                                                ),
+                                            ],
+                                          ),
+                                        Wrap(
+                                          spacing: 10,
+                                          runSpacing: 4,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              'Total: ${Formatters.rupiah(item.totalHarga)}',
                                               style: context
                                                   .theme
                                                   .typography
                                                   .body
-                                                  .sm
+                                                  .xs
                                                   .copyWith(
                                                     fontWeight: FontWeight.w700,
                                                     color: context
@@ -452,19 +480,67 @@ class _PenjualanListViewState extends State<PenjualanListView>
                                                         .primary,
                                                   ),
                                             ),
-                                            suffix: _buildRowPopover(
-                                              context,
-                                              item,
+                                            if (item.totalProfit != 0)
+                                              FBadge(
+                                                variant: item.totalProfit >= 0
+                                                    ? .secondary
+                                                    : .destructive,
+                                                child: Text(
+                                                  'Profit: ${Formatters.rupiah(item.totalProfit)}',
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            FBadge(
+                                              variant: .secondary,
+                                              child: Text(
+                                                _formatTipe(item.tipe),
+                                              ),
                                             ),
-                                          ),
+                                            FBadge(
+                                              variant:
+                                                  item.statusPembayaran ==
+                                                      'lunas'
+                                                  ? .primary
+                                                  : .destructive,
+                                              child: Text(
+                                                _formatStatusBayar(
+                                                  item.statusPembayaran,
+                                                ),
+                                              ),
+                                            ),
+                                            if (item.tipe == 'sales')
+                                              FBadge(
+                                                variant:
+                                                    item.statusVerifikasi ==
+                                                        'menunggu'
+                                                    ? .destructive
+                                                    : .outline,
+                                                child: Text(
+                                                  _formatVerifikasi(
+                                                    item.statusVerifikasi,
+                                                  ),
+                                                ),
+                                              ),
+                                            FBadge(
+                                              variant: .outline,
+                                              child: Text(
+                                                _formatMetode(
+                                                  item.metodePembayaran,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                  AppLoadMoreFooter(
-                                    isLoadingMore: vm.isLoadingMore,
-                                    hasMore: vm.hasMore,
-                                  ),
-                                ],
+                                    suffix: _buildRowPopover(context, item),
+                                  );
+                                },
                               ),
                             ),
                           ),

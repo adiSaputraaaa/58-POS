@@ -40,6 +40,7 @@ class _PrinterSettingsViewState extends State<PrinterSettingsView> {
       final active = vm.connectedPrinter;
 
       return FScaffold(
+        childPad: false,
         header: AppPageHeader(
           title: const Text('Pengaturan Printer'),
           suffixes: [

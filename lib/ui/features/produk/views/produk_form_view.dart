@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../../../../core/utils/utils.dart';
 import '../../../../data/models/produk_model.dart';
 import '../../../core/app_icon.dart';
 import '../../../core/responsive.dart';
@@ -42,12 +43,18 @@ class _ProdukFormViewState extends State<ProdukFormView> {
     _kodeCtrl = TextEditingController(text: e?.kodeProduk ?? '');
     _satuanKecilCtrl = TextEditingController(text: e?.namaSatuanKecil ?? 'Pcs');
     _satuanBesarCtrl = TextEditingController(text: e?.namaSatuanBesar ?? '');
-    _konversiCtrl = TextEditingController(text: e?.konversi?.toString() ?? '1');
+    _konversiCtrl = TextEditingController(
+      text: AppNumberUtils.thousands(e?.konversi ?? 1),
+    );
     _hargaBeliCtrl = TextEditingController(
-      text: e != null ? e.hargaBeli.toStringAsFixed(0) : '',
+      text: e != null
+          ? AppNumberUtils.thousands(e.hargaBeli, emptyIfZero: true)
+          : '',
     );
     _hargaJualCtrl = TextEditingController(
-      text: e != null ? e.hargaJual.toStringAsFixed(0) : '',
+      text: e != null
+          ? AppNumberUtils.thousands(e.hargaJual, emptyIfZero: true)
+          : '',
     );
   }
 
@@ -77,9 +84,9 @@ class _ProdukFormViewState extends State<ProdukFormView> {
         'nama_satuan_kecil': _satuanKecilCtrl.text.trim(),
         if (_satuanBesarCtrl.text.trim().isNotEmpty)
           'nama_satuan_besar': _satuanBesarCtrl.text.trim(),
-        'konversi': int.tryParse(_konversiCtrl.text) ?? 1,
-        'harga_beli': double.tryParse(_hargaBeliCtrl.text) ?? 0,
-        'harga_jual': double.tryParse(_hargaJualCtrl.text) ?? 0,
+        'konversi': AppNumberUtils.parseInt(_konversiCtrl.text, fallback: 1),
+        'harga_beli': AppNumberUtils.parseDouble(_hargaBeliCtrl.text),
+        'harga_jual': AppNumberUtils.parseDouble(_hargaJualCtrl.text),
       },
     );
     if (!mounted) {
@@ -106,6 +113,7 @@ class _ProdukFormViewState extends State<ProdukFormView> {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: FHeader.nested(
       title: Text(widget.existing == null ? 'Tambah Produk' : 'Edit Produk'),
       prefixes: [FHeaderAction.back(onPress: () => context.pop())],
@@ -135,14 +143,18 @@ class _ProdukFormViewState extends State<ProdukFormView> {
                   child: FTextField(
                     control: .managed(controller: _hargaBeliCtrl),
                     label: const Text('Harga Beli (Rp)'),
+                    hint: '0',
                     keyboardType: TextInputType.number,
+                    inputFormatters: AppInputFormatters.rupiah(),
                   ),
                 ),
                 Expanded(
                   child: FTextField(
                     control: .managed(controller: _hargaJualCtrl),
                     label: const Text('Harga Jual (Rp)'),
+                    hint: '0',
                     keyboardType: TextInputType.number,
+                    inputFormatters: AppInputFormatters.rupiah(),
                   ),
                 ),
               ],
@@ -169,7 +181,9 @@ class _ProdukFormViewState extends State<ProdukFormView> {
             FTextField(
               control: .managed(controller: _konversiCtrl),
               label: const Text('Konversi (Isi per Satuan Besar)'),
+              hint: '1',
               keyboardType: TextInputType.number,
+              inputFormatters: AppInputFormatters.integer(),
             ),
             const FDivider(),
             FButton(

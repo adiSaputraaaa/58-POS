@@ -7,6 +7,7 @@ import 'package:pos58/core/auth/rbac.dart';
 import 'package:pos58/core/network/auth_interceptor.dart';
 import 'package:pos58/core/storage/printer_storage_service.dart';
 import 'package:pos58/core/storage/token_storage_service.dart';
+import 'package:pos58/core/utils/utils.dart';
 import 'package:pos58/data/models/produk_model.dart';
 import 'package:pos58/data/repositories/auth_repository.dart';
 import 'package:pos58/data/services/auth_api_service.dart';
@@ -174,5 +175,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Email atau nama pengguna wajib diisi.'), findsOneWidget);
+  });
+
+  group('Global Utils (AppNumberUtils, AppDateUtils, Input Mask)', () {
+    test('ThousandsSeparatorInputFormatter formats 1000 to 1.000 and preserves cursor', () {
+      const formatter = ThousandsSeparatorInputFormatter();
+
+      final r1 = formatter.formatEditUpdate(
+        const TextEditingValue(text: '100'),
+        const TextEditingValue(
+          text: '1000',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      expect(r1.text, '1.000');
+      expect(r1.selection.baseOffset, 5);
+
+      final r2 = formatter.formatEditUpdate(
+        const TextEditingValue(text: ''),
+        const TextEditingValue(
+          text: '001250000',
+          selection: TextSelection.collapsed(offset: 9),
+        ),
+      );
+      expect(r2.text, '1.250.000');
+      expect(r2.selection.baseOffset, 9);
+    });
+
+    test('AppNumberUtils formats and parses Indonesian numbers cleanly', () {
+      expect(AppNumberUtils.thousands(1000), '1.000');
+      expect(AppNumberUtils.thousands(0, emptyIfZero: true), '');
+      expect(AppNumberUtils.parseDouble('1.000'), 1000.0);
+      expect(AppNumberUtils.parseDouble('Rp 25.500'), 25500.0);
+      expect(AppNumberUtils.parseInt('1.250.000'), 1250000);
+    });
+
+    test('AppDateUtils formats API dates and ISO timestamps safely', () {
+      final date = DateTime(2026, 12, 17, 8, 30);
+      expect(AppDateUtils.toApiDate(date), '2026-12-17');
+      expect(AppDateUtils.toApiDateNullable(null), isNull);
+      expect(AppDateUtils.formatTime(date), '08:30');
+      expect(AppDateUtils.formatDate(null), '-');
+    });
   });
 }

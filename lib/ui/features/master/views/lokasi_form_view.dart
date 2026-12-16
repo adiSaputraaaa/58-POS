@@ -78,6 +78,7 @@ class _LokasiFormViewState extends State<LokasiFormView> {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: FHeader.nested(
       title: Text('Tambah $_label'),
       prefixes: [FHeaderAction.back(onPress: () => context.pop())],

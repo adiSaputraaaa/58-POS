@@ -105,6 +105,7 @@ class _UserFormViewState extends State<UserFormView> {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: FHeader.nested(
       title: Text(
         widget.existing == null ? 'Tambah Pengguna' : 'Edit Pengguna',
@@ -155,7 +156,7 @@ class _UserFormViewState extends State<UserFormView> {
               const FDivider(),
               Text(
                 'Izin Akses Menu',
-                style: context.theme.typography.body.sm.copyWith(
+                style: context.theme.typography.body.xs.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),

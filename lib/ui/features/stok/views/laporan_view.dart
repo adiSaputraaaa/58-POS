@@ -58,6 +58,7 @@ class _LaporanViewState extends State<LaporanView> with AutoRefreshRouteMixin {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: const AppPageHeader(title: Text('Analisis & Laporan')),
     child: _loading
         ? const AppReportSkeleton()
@@ -158,7 +159,7 @@ class _MetricRow extends StatelessWidget {
     children: [
       Text(
         label,
-        style: context.theme.typography.body.sm.copyWith(
+        style: context.theme.typography.body.xs.copyWith(
           color: bold
               ? context.theme.colors.foreground
               : context.theme.colors.mutedForeground,
@@ -167,7 +168,7 @@ class _MetricRow extends StatelessWidget {
       ),
       Text(
         value,
-        style: context.theme.typography.body.sm.copyWith(
+        style: context.theme.typography.body.xs.copyWith(
           color: bold
               ? context.theme.colors.primary
               : context.theme.colors.foreground,

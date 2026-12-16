@@ -172,6 +172,7 @@ class _LokasiMasterViewState extends State<LokasiMasterView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: AppPageHeader(
       title: Text(_title),
       suffixes: [

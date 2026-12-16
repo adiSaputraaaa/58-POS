@@ -91,6 +91,7 @@ class _KirimanDriverViewState extends State<KirimanDriverView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: const AppPageHeader(title: Text('Data Kiriman Driver')),
     child: _loading
         ? const AppCardListSkeleton()
@@ -135,7 +136,7 @@ class _KirimanDriverViewState extends State<KirimanDriverView>
                       for (final item in k.items)
                         Text(
                           '• $item',
-                          style: context.theme.typography.body.xs.copyWith(
+                          style: context.theme.typography.body.xs2.copyWith(
                             color: context.theme.colors.mutedForeground,
                           ),
                         ),

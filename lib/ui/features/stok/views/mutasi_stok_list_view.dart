@@ -101,6 +101,7 @@ class _MutasiStokListViewState extends State<MutasiStokListView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: const AppPageHeader(title: Text('Mutasi & Terima Barang')),
     child: _loading
         ? const AppCardListSkeleton()
@@ -145,7 +146,7 @@ class _MutasiStokListViewState extends State<MutasiStokListView>
                           ),
                           Text(
                             '${m.details.length} produk',
-                            style: context.theme.typography.body.sm.copyWith(
+                            style: context.theme.typography.body.xs.copyWith(
                               color: context.theme.colors.mutedForeground,
                             ),
                           ),

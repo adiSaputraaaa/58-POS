@@ -100,6 +100,7 @@ class _UserListViewState extends State<UserListView>
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     header: AppPageHeader(
       title: const Text('Kelola Akun Pengguna'),
       suffixes: [
@@ -146,7 +147,7 @@ class _UserListViewState extends State<UserListView>
                             children: [
                               Text(
                                 u.name,
-                                style: context.theme.typography.body.md
+                                style: context.theme.typography.body.sm
                                     .copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: context.theme.colors.foreground,
@@ -155,7 +156,7 @@ class _UserListViewState extends State<UserListView>
                               ),
                               Text(
                                 u.email,
-                                style: context.theme.typography.body.xs
+                                style: context.theme.typography.body.xs2
                                     .copyWith(
                                       color:
                                           context.theme.colors.mutedForeground,

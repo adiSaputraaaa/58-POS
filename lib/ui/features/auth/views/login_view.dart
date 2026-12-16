@@ -52,6 +52,7 @@ class _LoginViewState extends State<LoginView> {
 
   @override
   Widget build(BuildContext context) => FScaffold(
+    childPad: false,
     child: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -81,7 +82,7 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     Text(
                       'Masuk untuk mulai bertransaksi dan mengelola toko',
-                      style: context.theme.typography.body.sm.copyWith(
+                      style: context.theme.typography.body.xs.copyWith(
                         color: context.theme.colors.mutedForeground,
                       ),
                       textAlign: TextAlign.center,

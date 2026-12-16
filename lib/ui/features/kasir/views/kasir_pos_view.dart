@@ -14,6 +14,7 @@ import '../../../core/product_image.dart';
 import '../../../core/refresh_and_skeleton.dart';
 import '../../../core/responsive.dart';
 import '../../../core/state_widgets.dart';
+import '../../../../theme/theme.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/kasir_view_model.dart';
 import 'kasir_pembayaran_view.dart';
@@ -39,14 +40,19 @@ class _KasirPosViewState extends State<KasirPosView>
   @override
   void initState() {
     super.initState();
-    final user = widget.authViewModel.user;
-    final rbac = widget.authViewModel.rbac;
-    widget.viewModel.initialize(
-      isOwner: rbac.isOwner,
-      isSalesUser: rbac.isSales,
-      userCabangId: user?.cabangId,
-      userGudangId: user?.gudangId,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final user = widget.authViewModel.user;
+      final rbac = widget.authViewModel.rbac;
+      widget.viewModel.initialize(
+        isOwner: rbac.isOwner,
+        isSalesUser: rbac.isSales,
+        userCabangId: user?.cabangId,
+        userGudangId: user?.gudangId,
+      );
+    });
   }
 
   @override
@@ -72,69 +78,215 @@ class _KasirPosViewState extends State<KasirPosView>
     );
   }
 
-  Widget _buildProductCard(BuildContext context, ProdukModel product) =>
-      FTappable(
-        onPress: () => _addProduct(product),
-        child: AppCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            spacing: 12,
+  Widget _buildProductCard(BuildContext context, ProdukModel product) {
+    final colors = context.theme.colors;
+    final typo = context.theme.typography.body;
+    final cartQty = widget.viewModel.cart
+        .where((item) => item.produk.id == product.id)
+        .fold<int>(0, (sum, item) => sum + item.qty);
+    final inCart = cartQty > 0;
+    final satuanKecil = product.namaSatuanKecil ?? 'Pcs';
+    final stokTotal = product.stok;
+    final stokLabel = stokTotal > 0
+        ? 'Total: ${Formatters.number(stokTotal)} $satuanKecil'
+        : 'Stok Habis';
+
+    return FTappable(
+      onPress: () => _addProduct(product),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: context.theme.style.borderRadius.lg,
+          border: Border.all(
+            color: inCart ? colors.app.success : colors.border,
+            width: inCart ? 1.5 : 1,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: .stretch,
+            spacing: 6,
             children: [
-              AppProductImage(
-                gambarUrl: product.gambarUrl,
-                gambar: product.gambar,
-                size: 68,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  spacing: 4,
+              // Square Thumbnail + Top-Right Status / Add Indicator
+              AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Text(
-                      product.nama,
-                      style: context.theme.typography.body.md.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: context.theme.colors.foreground,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    AppProductImage(
+                      gambarUrl: product.gambarUrl,
+                      gambar: product.gambar,
+                      size: null,
                     ),
-                    Text(
-                      '${product.kodeProduk ?? '-'} · Stok: ${product.stokFormatted ?? Formatters.number(product.stok)}',
-                      style: context.theme.typography.body.xs.copyWith(
-                        color: context.theme.colors.mutedForeground,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: inCart
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.app.success,
+                                borderRadius:
+                                    context.theme.style.borderRadius.pill,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                child: Row(
+                                  mainAxisSize: .min,
+                                  spacing: 3,
+                                  children: [
+                                    AppIcon(
+                                      HugeIcons.strokeRoundedCheckmarkCircle01,
+                                      size: 13,
+                                      color: colors.app.successForeground,
+                                    ),
+                                    Text(
+                                      '${cartQty}x',
+                                      style: typo.xs3.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.app.successForeground,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                borderRadius:
+                                    context.theme.style.borderRadius.pill,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: AppIcon(
+                                  HugeIcons.strokeRoundedAdd01,
+                                  size: 14,
+                                  color: colors.primaryForeground,
+                                ),
+                              ),
+                            ),
                     ),
-                    Text(
-                      Formatters.rupiah(product.hargaJual),
-                      style: context.theme.typography.body.md.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: context.theme.colors.primary,
-                      ),
-                    ),
-                    if (product.ringkasanKonversi != null)
-                      Text(
-                        product.ringkasanKonversi!,
-                        style: context.theme.typography.body.xs.copyWith(
-                          color: context.theme.colors.mutedForeground,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
                   ],
                 ),
               ),
-              FButton.icon(
-                size: .sm,
-                onPress: () => _addProduct(product),
-                child: const AppIcon(HugeIcons.strokeRoundedAdd01),
+
+              // Product Info
+              Column(
+                crossAxisAlignment: .start,
+                spacing: 2,
+                children: [
+                  Text(
+                    product.nama,
+                    style: typo.xs.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colors.foreground,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    product.kodeProduk ?? '-',
+                    style: typo.xs3.copyWith(
+                      color: colors.mutedForeground,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (product.ringkasanKonversi != null &&
+                      product.satuanOptions.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: FBadge(
+                        variant: .secondary,
+                        child: Text(
+                          product.ringkasanKonversi!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+
+              const FDivider(style: .delta(padding: .value(.zero))),
+
+              // Stock Status + Tiered Prices (matching product-grid.blade.php)
+              Column(
+                crossAxisAlignment: .start,
+                spacing: 3,
+                children: [
+                  Text(
+                    stokLabel,
+                    style: typo.xs3.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: stokTotal > 0
+                          ? colors.app.success
+                          : colors.destructive,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (product.satuanOptions.isNotEmpty)
+                    for (final opt in product.satuanOptions)
+                      Row(
+                        mainAxisAlignment: .spaceBetween,
+                        spacing: 4,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              Formatters.rupiah(opt.hargaJual),
+                              style: typo.xs2.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: colors.primary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            '/ ${opt.nama}',
+                            style: typo.xs3.copyWith(
+                              color: colors.mutedForeground,
+                            ),
+                          ),
+                        ],
+                      )
+                  else
+                    Row(
+                      mainAxisAlignment: .spaceBetween,
+                      spacing: 4,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            Formatters.rupiah(product.hargaJual),
+                            style: typo.xs2.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.primary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          '/ $satuanKecil',
+                          style: typo.xs3.copyWith(
+                            color: colors.mutedForeground,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
             ],
           ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _buildCatalogPane(
     BuildContext context, {
@@ -242,41 +394,25 @@ class _KasirPosViewState extends State<KasirPosView>
                   onLoadMore: widget.viewModel.loadMoreProducts,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final bp = context.theme.breakpoints;
-                      final columns = constraints.maxWidth >= bp.sm ? 2 : 1;
+                      final w = constraints.maxWidth;
+                      final columns = w >= 900
+                          ? 4
+                          : w >= 600
+                          ? 3
+                          : 2;
                       final products = widget.viewModel.products;
                       final showFooter =
                           products.isNotEmpty &&
                           (widget.viewModel.isLoadingMoreProducts ||
                               !widget.viewModel.hasMoreProducts);
 
-                      if (columns <= 1) {
-                        return ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
-                          itemCount: products.length + (showFooter ? 1 : 0),
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            if (showFooter && index == products.length) {
-                              return AppLoadMoreFooter(
-                                isLoadingMore:
-                                    widget.viewModel.isLoadingMoreProducts,
-                                hasMore: widget.viewModel.hasMoreProducts,
-                              );
-                            }
-                            return _buildProductCard(context, products[index]);
-                          },
-                        );
-                      }
-
                       final rowCount =
                           (products.length + columns - 1) ~/ columns;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                         itemCount: rowCount + (showFooter ? 1 : 0),
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, rowIndex) {
                           if (showFooter && rowIndex == rowCount) {
                             return AppLoadMoreFooter(
@@ -288,7 +424,7 @@ class _KasirPosViewState extends State<KasirPosView>
                           final start = rowIndex * columns;
                           return Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 12,
+                            spacing: 10,
                             children: [
                               for (var col = 0; col < columns; col++)
                                 Expanded(
@@ -321,13 +457,13 @@ class _KasirPosViewState extends State<KasirPosView>
                   children: [
                     Text(
                       '${widget.viewModel.totalItemsCount} item di keranjang',
-                      style: context.theme.typography.body.xs.copyWith(
+                      style: context.theme.typography.body.xs2.copyWith(
                         color: context.theme.colors.mutedForeground,
                       ),
                     ),
                     Text(
                       Formatters.rupiah(widget.viewModel.totalBayar),
-                      style: context.theme.typography.body.lg.copyWith(
+                      style: context.theme.typography.body.md.copyWith(
                         fontWeight: FontWeight.w700,
                         color: context.theme.colors.foreground,
                       ),

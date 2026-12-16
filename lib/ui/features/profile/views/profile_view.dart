@@ -23,6 +23,7 @@ class ProfileView extends StatelessWidget {
       final user = authViewModel.user;
 
       return FScaffold(
+        childPad: false,
         header: const AppPageHeader(title: Text('Profil Akun')),
         child: SingleChildScrollView(
           padding: AppResponsive.pagePadding(context),
@@ -51,7 +52,7 @@ class ProfileView extends StatelessWidget {
                             Text(user?.name ?? 'Pengguna'),
                             Text(
                               user?.email ?? '-',
-                              style: context.theme.typography.body.sm.copyWith(
+                              style: context.theme.typography.body.xs.copyWith(
                                 color: context.theme.colors.mutedForeground,
                               ),
                             ),
