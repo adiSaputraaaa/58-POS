@@ -20,6 +20,14 @@ class PenjualanViewModel extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _isLoadingMore = false;
+  bool get isLoadingMore => _isLoadingMore;
+
+  bool _hasMore = false;
+  bool get hasMore => _hasMore;
+
+  int _currentPage = 1;
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
@@ -120,12 +128,15 @@ class PenjualanViewModel extends ChangeNotifier {
       }
     }
 
+    _currentPage = 1;
+    _hasMore = false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final res = await _apiService.fetchAll(
+        page: 1,
         search: _search,
         tipe: _tipeFilter,
         status: _statusPembayaran,
@@ -141,12 +152,49 @@ class PenjualanViewModel extends ChangeNotifier {
         endDate: _endDate != null ? _apiDateFormat.format(_endDate!) : null,
       );
       _items = res.items;
+      _currentPage = res.currentPage;
+      _hasMore = res.hasNextPage;
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoading || _isLoadingMore || !_hasMore) {
+      return;
+    }
+    _isLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final res = await _apiService.fetchAll(
+        page: _currentPage + 1,
+        search: _search,
+        tipe: _tipeFilter,
+        status: _statusPembayaran,
+        metode: _metodePembayaran,
+        statusVerifikasi: _statusVerifikasi,
+        cabangId: _cabangId,
+        gudangId: _gudangId,
+        kendaraanId: _kendaraanId,
+        userId: _salesUserId,
+        startDate: _startDate != null
+            ? _apiDateFormat.format(_startDate!)
+            : null,
+        endDate: _endDate != null ? _apiDateFormat.format(_endDate!) : null,
+      );
+      _items = [..._items, ...res.items];
+      _currentPage = res.currentPage;
+      _hasMore = res.hasNextPage;
+    } catch (_) {
+      // Keep already loaded transactions if load-more fails
+    } finally {
+      _isLoadingMore = false;
       notifyListeners();
     }
   }

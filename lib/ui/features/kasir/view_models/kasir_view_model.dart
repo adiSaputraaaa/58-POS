@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/paginated_response.dart';
 import '../../../../data/models/master_models.dart';
 import '../../../../data/models/pelanggan_model.dart';
 import '../../../../data/models/penjualan_model.dart';
@@ -97,6 +98,15 @@ class KasirViewModel extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _isLoadingMoreProducts = false;
+  bool get isLoadingMoreProducts => _isLoadingMoreProducts;
+
+  bool _hasMoreProducts = false;
+  bool get hasMoreProducts => _hasMoreProducts;
+
+  int _productsPage = 1;
+  String? _lastSearch;
+
   bool _isCheckingOut = false;
   bool get isCheckingOut => _isCheckingOut;
 
@@ -142,13 +152,18 @@ class KasirViewModel extends ChangeNotifier {
       }
       final results = await Future.wait([
         _apiService.getProducts(
+          page: 1,
           cabangId: _selectedCabangId,
           gudangId: _selectedGudangId,
         ),
         _apiService.getCustomers(),
         _apiService.getKendaraans(),
       ]);
-      _products = results[0] as List<ProdukModel>;
+      final pagedProducts = results[0] as PaginatedResponse<ProdukModel>;
+      _products = pagedProducts.items;
+      _productsPage = pagedProducts.currentPage;
+      _hasMoreProducts = pagedProducts.hasNextPage;
+      _lastSearch = null;
       _customers = results[1] as List<PelangganModel>;
       _kendaraans = results[2] as List<KendaraanModel>;
     } on ApiException catch (e) {
@@ -162,20 +177,52 @@ class KasirViewModel extends ChangeNotifier {
   }
 
   Future<void> loadProducts({String? search}) async {
+    _lastSearch = search;
+    _productsPage = 1;
+    _hasMoreProducts = false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _products = await _apiService.getProducts(
+      final res = await _apiService.getProducts(
+        page: 1,
         search: search,
         cabangId: _selectedCabangId,
         gudangId: _selectedGudangId,
       );
+      _products = res.items;
+      _productsPage = res.currentPage;
+      _hasMoreProducts = res.hasNextPage;
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreProducts() async {
+    if (_isLoading || _isLoadingMoreProducts || !_hasMoreProducts) {
+      return;
+    }
+    _isLoadingMoreProducts = true;
+    notifyListeners();
+
+    try {
+      final res = await _apiService.getProducts(
+        page: _productsPage + 1,
+        search: _lastSearch,
+        cabangId: _selectedCabangId,
+        gudangId: _selectedGudangId,
+      );
+      _products = [..._products, ...res.items];
+      _productsPage = res.currentPage;
+      _hasMoreProducts = res.hasNextPage;
+    } catch (_) {
+      // Keep already loaded products if load-more fails
+    } finally {
+      _isLoadingMoreProducts = false;
       notifyListeners();
     }
   }

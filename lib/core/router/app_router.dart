@@ -2,6 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/models/master_models.dart';
+import '../../data/models/pelanggan_model.dart';
+import '../../data/models/penjualan_model.dart';
+import '../../data/models/produk_model.dart';
+import '../../data/models/user_model.dart';
 import '../../data/services/master_api_service.dart';
 import '../../data/services/operasional_api_service.dart';
 import '../../ui/core/app_shell.dart';
@@ -12,15 +17,27 @@ import '../../ui/features/kasir/views/kasir_pembayaran_view.dart';
 import '../../ui/features/kasir/views/kasir_pos_view.dart';
 import '../../ui/features/katalog/view_models/katalog_view_model.dart';
 import '../../ui/features/katalog/views/katalog_view.dart';
-import '../../ui/features/master/views/master_crud_views.dart';
+import '../../ui/features/master/views/lokasi_form_view.dart';
+import '../../ui/features/master/views/lokasi_list_view.dart';
+import '../../ui/features/master/views/pelanggan_form_view.dart';
+import '../../ui/features/master/views/pelanggan_list_view.dart';
+import '../../ui/features/master/views/restock_list_view.dart';
+import '../../ui/features/master/views/supplier_form_view.dart';
+import '../../ui/features/master/views/supplier_list_view.dart';
 import '../../ui/features/penjualan/view_models/penjualan_view_model.dart';
+import '../../ui/features/penjualan/views/penjualan_detail_view.dart';
+import '../../ui/features/penjualan/views/penjualan_filter_view.dart';
 import '../../ui/features/penjualan/views/penjualan_list_view.dart';
 import '../../ui/features/printer/view_models/printer_view_model.dart';
 import '../../ui/features/printer/views/printer_settings_view.dart';
 import '../../ui/features/produk/view_models/produk_view_model.dart';
+import '../../ui/features/produk/views/produk_form_view.dart';
 import '../../ui/features/produk/views/produk_list_view.dart';
 import '../../ui/features/profile/views/profile_view.dart';
-import '../../ui/features/stok/views/stok_operasional_views.dart';
+import '../../ui/features/stok/views/kiriman_driver_view.dart';
+import '../../ui/features/stok/views/laporan_view.dart';
+import '../../ui/features/stok/views/mutasi_stok_list_view.dart';
+import '../../ui/features/users/views/user_form_view.dart';
 import '../../ui/features/users/views/user_list_view.dart';
 import 'app_routes.dart';
 import 'route_observer.dart';
@@ -84,6 +101,57 @@ class AppRouter {
           path: AppRoutes.kasirPembayaran,
           builder: (context, state) =>
               KasirPembayaranView(viewModel: kasirViewModel),
+        ),
+        GoRoute(
+          path: AppRoutes.produkForm,
+          builder: (context, state) => ProdukFormView(
+            viewModel: produkViewModel,
+            existing: state.extra as ProdukModel?,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.userForm,
+          builder: (context, state) => UserFormView(
+            apiService: masterApiService,
+            existing: state.extra as UserModel?,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.penjualanDetail,
+          builder: (context, state) => PenjualanDetailView(
+            item: state.extra! as PenjualanModel,
+            viewModel: penjualanViewModel,
+            authViewModel: authViewModel,
+            printerViewModel: printerViewModel,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.penjualanFilter,
+          builder: (context, state) => PenjualanFilterView(
+            viewModel: penjualanViewModel,
+            authViewModel: authViewModel,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.supplierForm,
+          builder: (context, state) => SupplierFormView(
+            apiService: masterApiService,
+            existing: state.extra as SupplierModel?,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.pelangganForm,
+          builder: (context, state) => PelangganFormView(
+            apiService: masterApiService,
+            existing: state.extra as PelangganModel?,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.lokasiForm,
+          builder: (context, state) => LokasiFormView(
+            apiService: masterApiService,
+            isGudang: (state.extra as bool?) ?? false,
+          ),
         ),
         ShellRoute(
           builder: (context, state, child) => AppShell(

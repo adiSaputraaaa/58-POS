@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/network/paginated_response.dart';
 import '../models/master_models.dart';
 import '../models/pelanggan_model.dart';
 import '../models/penjualan_model.dart';
@@ -21,7 +22,9 @@ class KasirApiService {
 
   final Dio _dio;
 
-  Future<List<ProdukModel>> getProducts({
+  Future<PaginatedResponse<ProdukModel>> getProducts({
+    int page = 1,
+    int perPage = 15,
     String? search,
     int? cabangId,
     int? gudangId,
@@ -30,16 +33,30 @@ class KasirApiService {
       final response = await _dio.get<Map<String, dynamic>>(
         '/kasir/products',
         queryParameters: {
-          if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+          'page': page,
+          'per_page': perPage,
+          if (search != null && search.trim().isNotEmpty)
+            'search': search.trim(),
           'cabang_id': ?cabangId,
           'gudang_id': ?gudangId,
         },
       );
-      final list = response.data?['data'] as List<dynamic>? ?? const [];
-      return list
+      final rawData = response.data?['data'];
+      if (rawData is Map<String, dynamic>) {
+        return PaginatedResponse.fromLaravelJson(rawData, ProdukModel.fromJson);
+      }
+      final list = rawData as List<dynamic>? ?? const [];
+      final items = list
           .whereType<Map<String, dynamic>>()
           .map(ProdukModel.fromJson)
           .toList();
+      return PaginatedResponse<ProdukModel>(
+        items: items,
+        currentPage: page,
+        lastPage: page,
+        total: items.length,
+        perPage: perPage,
+      );
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
     }

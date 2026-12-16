@@ -1,12 +1,15 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/di/app_dependencies.dart';
+import 'firebase_options.dart';
 import 'theme/theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final dependencies = AppDependencies();
   dependencies.authViewModel.restoreSession();
   runApp(Application(dependencies: dependencies));

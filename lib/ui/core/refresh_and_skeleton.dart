@@ -29,6 +29,92 @@ class AppRefreshable extends StatelessWidget {
   }
 }
 
+/// Triggers [onLoadMore] when the user scrolls near the bottom of a vertical scrollable.
+class AppInfiniteScrollWrapper extends StatelessWidget {
+  const AppInfiniteScrollWrapper({
+    super.key,
+    required this.hasMore,
+    required this.isLoadingMore,
+    required this.onLoadMore,
+    required this.child,
+    this.threshold = 240,
+  });
+
+  final bool hasMore;
+  final bool isLoadingMore;
+  final VoidCallback onLoadMore;
+  final Widget child;
+  final double threshold;
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (!hasMore || isLoadingMore) {
+            return false;
+          }
+          if (notification.metrics.axis == Axis.vertical &&
+              notification.metrics.maxScrollExtent > 0 &&
+              notification.metrics.pixels >=
+                  notification.metrics.maxScrollExtent - threshold) {
+            onLoadMore();
+          }
+          return false;
+        },
+        child: child,
+      );
+}
+
+/// Subtle Forui-themed footer for infinite scroll lists.
+class AppLoadMoreFooter extends StatelessWidget {
+  const AppLoadMoreFooter({
+    super.key,
+    required this.isLoadingMore,
+    required this.hasMore,
+  });
+
+  final bool isLoadingMore;
+  final bool hasMore;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoadingMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          mainAxisAlignment: .center,
+          spacing: 10,
+          children: [
+            const FCircularProgress(),
+            Text(
+              'Memuat data lainnya...',
+              style: context.theme.typography.body.xs.copyWith(
+                color: context.theme.colors.mutedForeground,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: Text(
+            'Semua data telah ditampilkan',
+            style: context.theme.typography.body.xs.copyWith(
+              color: context.theme.colors.mutedForeground,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox(height: 8);
+  }
+}
+
 /// Makes non-scrollable states (empty / error) pull-to-refreshable.
 class AppRefreshableEmptyScroll extends StatelessWidget {
   const AppRefreshableEmptyScroll({

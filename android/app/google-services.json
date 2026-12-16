@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "946831996463",
+    "project_id": "pos58group",
+    "storage_bucket": "pos58group.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:946831996463:android:33532cb67e280f26aa38da",
+        "android_client_info": {
+          "package_name": "com.example.pos58"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6tns_CasFG1KTlH7Wp-H83InolO-XuCo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:946831996463:android:6c34c43a5f65fc22aa38da",
+        "android_client_info": {
+          "package_name": "com.sinarbrawijaya.pos58"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6tns_CasFG1KTlH7Wp-H83InolO-XuCo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../../../core/auth/rbac.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/router/route_observer.dart';
 import '../../../../data/models/user_model.dart';
 import '../../../../data/services/master_api_service.dart';
@@ -29,6 +30,9 @@ class _UserListViewState extends State<UserListView>
     with AutoRefreshRouteMixin {
   List<UserModel> _items = const [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
   String? _error;
 
   @override
@@ -44,11 +48,17 @@ class _UserListViewState extends State<UserListView>
     setState(() {
       _loading = true;
       _error = null;
+      _page = 1;
+      _hasMore = false;
     });
     try {
-      final res = await widget.apiService.fetchUsers();
+      final res = await widget.apiService.fetchUsers(page: 1);
       if (mounted) {
-        setState(() => _items = res.items);
+        setState(() {
+          _items = res.items;
+          _page = res.currentPage;
+          _hasMore = res.hasNextPage;
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -61,122 +71,31 @@ class _UserListViewState extends State<UserListView>
     }
   }
 
-  Future<void> _openForm({UserModel? existing}) async {
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final emailCtrl = TextEditingController(text: existing?.email ?? '');
-    final passwordCtrl = TextEditingController();
-    String selectedRole = existing?.roles.firstOrNull ?? AppRole.kasir.value;
-    final selectedPerms = <String>{...?existing?.directPermissions};
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) {
+      return;
+    }
+    setState(() => _loadingMore = true);
+    try {
+      final res = await widget.apiService.fetchUsers(page: _page + 1);
+      if (mounted) {
+        setState(() {
+          _items = [..._items, ...res.items];
+          _page = res.currentPage;
+          _hasMore = res.hasNextPage;
+        });
+      }
+    } catch (_) {
+      // Keep existing items on load-more error
+    } finally {
+      if (mounted) {
+        setState(() => _loadingMore = false);
+      }
+    }
+  }
 
-    await showFSheet<void>(
-      context: context,
-      side: .btt,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => FScaffold(
-          header: FHeader.nested(
-            title: Text(existing == null ? 'Tambah Pengguna' : 'Edit Pengguna'),
-            prefixes: [
-              FHeaderAction.x(onPress: () => Navigator.of(sheetContext).pop()),
-            ],
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: .stretch,
-              spacing: 12,
-              children: [
-                FTextField(
-                  control: .managed(controller: nameCtrl),
-                  label: const Text('Nama Lengkap'),
-                ),
-                FTextField.email(
-                  control: .managed(controller: emailCtrl),
-                  label: const Text('Email'),
-                ),
-                FTextField.password(
-                  control: .managed(controller: passwordCtrl),
-                  label: Text(
-                    existing == null
-                        ? 'Kata Sandi (minimal 8 karakter)'
-                        : 'Kata Sandi Baru (kosongkan jika tetap)',
-                  ),
-                ),
-                FSelect<String>.rich(
-                  label: const Text('Peran Pengguna'),
-                  format: (r) => r,
-                  control: .lifted(
-                    value: selectedRole,
-                    onChange: (val) {
-                      if (val != null) {
-                        setSheetState(() => selectedRole = val);
-                      }
-                    },
-                  ),
-                  children: [
-                    for (final role in AppRole.values)
-                      .item(title: Text(role.value), value: role.value),
-                  ],
-                ),
-                if (selectedRole != AppRole.owner.value) ...[
-                  const FDivider(),
-                  Text(
-                    'Izin Akses Menu',
-                    style: context.theme.typography.body.sm.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  for (final perm in AppPermission.values)
-                    FCheckbox(
-                      label: Text(perm.label),
-                      value: selectedPerms.contains(perm.value),
-                      onChange: (checked) {
-                        setSheetState(() {
-                          if (checked) {
-                            selectedPerms.add(perm.value);
-                          } else {
-                            selectedPerms.remove(perm.value);
-                          }
-                        });
-                      },
-                    ),
-                ],
-                FButton(
-                  prefix: const AppIcon(HugeIcons.strokeRoundedFloppyDisk),
-                  onPress: () async {
-                    if (nameCtrl.text.trim().isEmpty ||
-                        emailCtrl.text.trim().isEmpty) {
-                      return;
-                    }
-                    final payload = <String, dynamic>{
-                      'name': nameCtrl.text.trim(),
-                      'email': emailCtrl.text.trim(),
-                      'roles': [selectedRole],
-                      'permissions': selectedRole == AppRole.owner.value
-                          ? <String>[]
-                          : selectedPerms.toList(),
-                      if (passwordCtrl.text.isNotEmpty) ...{
-                        'password': passwordCtrl.text,
-                        'password_confirmation': passwordCtrl.text,
-                      },
-                    };
-                    if (existing == null) {
-                      await widget.apiService.createUser(payload);
-                    } else {
-                      await widget.apiService.updateUser(existing.id, payload);
-                    }
-                    if (sheetContext.mounted) {
-                      Navigator.of(sheetContext).pop();
-                      await _load();
-                    }
-                  },
-                  child: const Text('Simpan Pengguna'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _openForm({UserModel? existing}) async {
+    await context.push<bool>(AppRoutes.userForm, extra: existing);
   }
 
   @override
@@ -206,6 +125,9 @@ class _UserListViewState extends State<UserListView>
             onRefresh: _load,
             child: AppResponsiveCardList(
               itemCount: _items.length,
+              hasMore: _hasMore,
+              isLoadingMore: _loadingMore,
+              onLoadMore: _loadMore,
               itemBuilder: (context, index) {
               final u = _items[index];
               return AppCard(

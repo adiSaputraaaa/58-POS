@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/router/route_observer.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../data/models/produk_model.dart';
@@ -56,132 +58,7 @@ class _ProdukListViewState extends State<ProdukListView>
   }
 
   Future<void> _openForm({ProdukModel? existing}) async {
-    final namaCtrl = TextEditingController(text: existing?.nama ?? '');
-    final kodeCtrl = TextEditingController(text: existing?.kodeProduk ?? '');
-    final satuanKecilCtrl = TextEditingController(
-      text: existing?.namaSatuanKecil ?? 'Pcs',
-    );
-    final satuanBesarCtrl = TextEditingController(
-      text: existing?.namaSatuanBesar ?? '',
-    );
-    final konversiCtrl = TextEditingController(
-      text: existing?.konversi?.toString() ?? '1',
-    );
-    final hargaBeliCtrl = TextEditingController(
-      text: existing != null ? existing.hargaBeli.toStringAsFixed(0) : '',
-    );
-    final hargaJualCtrl = TextEditingController(
-      text: existing != null ? existing.hargaJual.toStringAsFixed(0) : '',
-    );
-
-    await showFSheet<void>(
-      context: context,
-      side: .btt,
-      builder: (sheetContext) => FScaffold(
-        header: FHeader.nested(
-          title: Text(existing == null ? 'Tambah Produk' : 'Edit Produk'),
-          prefixes: [
-            FHeaderAction.x(onPress: () => Navigator.of(sheetContext).pop()),
-          ],
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            spacing: 12,
-            children: [
-              FTextField(
-                control: .managed(controller: namaCtrl),
-                label: const Text('Nama Produk'),
-                hint: 'Contoh: Beras 5kg',
-              ),
-              FTextField(
-                control: .managed(controller: kodeCtrl),
-                label: const Text('Kode Produk (Opsional)'),
-                hint: 'Otomatis jika dikosongkan',
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: FTextField(
-                      control: .managed(controller: hargaBeliCtrl),
-                      label: const Text('Harga Beli (Rp)'),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  Expanded(
-                    child: FTextField(
-                      control: .managed(controller: hargaJualCtrl),
-                      label: const Text('Harga Jual (Rp)'),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: FTextField(
-                      control: .managed(controller: satuanKecilCtrl),
-                      label: const Text('Satuan Kecil'),
-                      hint: 'Pcs / Kg',
-                    ),
-                  ),
-                  Expanded(
-                    child: FTextField(
-                      control: .managed(controller: satuanBesarCtrl),
-                      label: const Text('Satuan Besar'),
-                      hint: 'Dus / Karung',
-                    ),
-                  ),
-                ],
-              ),
-              FTextField(
-                control: .managed(controller: konversiCtrl),
-                label: const Text('Konversi (Isi per Satuan Besar)'),
-                keyboardType: TextInputType.number,
-              ),
-              FButton(
-                prefix: const AppIcon(HugeIcons.strokeRoundedFloppyDisk),
-                onPress: () async {
-                  if (namaCtrl.text.trim().isEmpty) {
-                    return;
-                  }
-                  final ok = await widget.viewModel.saveProduk(
-                    id: existing?.id,
-                    payload: {
-                      'nama': namaCtrl.text.trim(),
-                      if (kodeCtrl.text.trim().isNotEmpty)
-                        'kode_produk': kodeCtrl.text.trim(),
-                      'nama_satuan_kecil': satuanKecilCtrl.text.trim(),
-                      if (satuanBesarCtrl.text.trim().isNotEmpty)
-                        'nama_satuan_besar': satuanBesarCtrl.text.trim(),
-                      'konversi': int.tryParse(konversiCtrl.text) ?? 1,
-                      'harga_beli': double.tryParse(hargaBeliCtrl.text) ?? 0,
-                      'harga_jual': double.tryParse(hargaJualCtrl.text) ?? 0,
-                    },
-                  );
-                  if (sheetContext.mounted && ok) {
-                    Navigator.of(sheetContext).pop();
-                    if (mounted) {
-                      showAppToast(
-                        context,
-                        title: existing == null
-                            ? 'Produk Ditambahkan'
-                            : 'Produk Diperbarui',
-                      );
-                    }
-                  }
-                },
-                child: const Text('Simpan Produk'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    await context.push<bool>(AppRoutes.produkForm, extra: existing);
   }
 
   @override
@@ -241,6 +118,9 @@ class _ProdukListViewState extends State<ProdukListView>
                   onRefresh: _refresh,
                   child: AppResponsiveCardList(
                     itemCount: widget.viewModel.items.length,
+                    hasMore: widget.viewModel.hasMore,
+                    isLoadingMore: widget.viewModel.isLoadingMore,
+                    onLoadMore: widget.viewModel.loadMore,
                     itemBuilder: (context, index) {
                     final p = widget.viewModel.items[index];
                     final satuanKecil = p.namaSatuanKecil ?? 'Pcs';

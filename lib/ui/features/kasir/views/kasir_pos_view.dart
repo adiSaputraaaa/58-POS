@@ -236,49 +236,75 @@ class _KasirPosViewState extends State<KasirPosView>
               )
             : AppRefreshable(
                 onRefresh: _refresh,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final bp = context.theme.breakpoints;
-                    final columns = constraints.maxWidth >= bp.sm ? 2 : 1;
-                    final products = widget.viewModel.products;
+                child: AppInfiniteScrollWrapper(
+                  hasMore: widget.viewModel.hasMoreProducts,
+                  isLoadingMore: widget.viewModel.isLoadingMoreProducts,
+                  onLoadMore: widget.viewModel.loadMoreProducts,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bp = context.theme.breakpoints;
+                      final columns = constraints.maxWidth >= bp.sm ? 2 : 1;
+                      final products = widget.viewModel.products;
+                      final showFooter =
+                          products.isNotEmpty &&
+                          (widget.viewModel.isLoadingMoreProducts ||
+                              !widget.viewModel.hasMoreProducts);
 
-                    if (columns <= 1) {
+                      if (columns <= 1) {
+                        return ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          itemCount: products.length + (showFooter ? 1 : 0),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            if (showFooter && index == products.length) {
+                              return AppLoadMoreFooter(
+                                isLoadingMore:
+                                    widget.viewModel.isLoadingMoreProducts,
+                                hasMore: widget.viewModel.hasMoreProducts,
+                              );
+                            }
+                            return _buildProductCard(context, products[index]);
+                          },
+                        );
+                      }
+
+                      final rowCount =
+                          (products.length + columns - 1) ~/ columns;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),
-                        itemCount: products.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) =>
-                            _buildProductCard(context, products[index]),
+                        itemCount: rowCount + (showFooter ? 1 : 0),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, rowIndex) {
+                          if (showFooter && rowIndex == rowCount) {
+                            return AppLoadMoreFooter(
+                              isLoadingMore:
+                                  widget.viewModel.isLoadingMoreProducts,
+                              hasMore: widget.viewModel.hasMoreProducts,
+                            );
+                          }
+                          final start = rowIndex * columns;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 12,
+                            children: [
+                              for (var col = 0; col < columns; col++)
+                                Expanded(
+                                  child: start + col < products.length
+                                      ? _buildProductCard(
+                                          context,
+                                          products[start + col],
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                            ],
+                          );
+                        },
                       );
-                    }
-
-                    final rowCount = (products.length + columns - 1) ~/ columns;
-                    return ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
-                      itemCount: rowCount,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, rowIndex) {
-                        final start = rowIndex * columns;
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 12,
-                          children: [
-                            for (var col = 0; col < columns; col++)
-                              Expanded(
-                                child: start + col < products.length
-                                    ? _buildProductCard(
-                                        context,
-                                        products[start + col],
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                          ],
-                        );
-                      },
-                    );
-                  },
+                    },
+                  ),
                 ),
               ),
       ),

@@ -99,6 +99,9 @@ class _KatalogViewState extends State<KatalogView> with AutoRefreshRouteMixin {
                 onRefresh: _refresh,
                 child: AppResponsiveCardList(
                   itemCount: widget.viewModel.produks.length,
+                  hasMore: widget.viewModel.hasMore,
+                  isLoadingMore: widget.viewModel.isLoadingMore,
+                  onLoadMore: widget.viewModel.loadMore,
                   itemBuilder: (context, index) {
                   final produk = widget.viewModel.produks[index];
                   final tersedia = produk.isStokTersedia ?? true;
